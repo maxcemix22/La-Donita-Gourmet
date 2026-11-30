@@ -17,7 +17,8 @@
                     <input class="form-control text-uppercase" id="codigo" name="codigo" maxlength="6" pattern="[A-Za-z]{3}\d{3}" required
                            placeholder="PED000" value="<c:out value='${codigo}'/>"></div>
                 <div class="col-sm-4"><label class="form-label" for="telefono">Celular</label>
-                    <input class="form-control" id="telefono" name="telefono" inputmode="numeric" pattern="\d{7,15}" maxlength="15" required placeholder="987654321"></div>
+                    <input class="form-control" id="telefono" name="telefono" inputmode="numeric" pattern="\d{7,15}" maxlength="15" required placeholder="987654321"
+                           ${not empty codigo and empty pedido ? 'autofocus' : ''}></div>
                 <div class="col-sm-3 d-grid"><button class="btn btn-ld"><i class="bi bi-search"></i> Consultar</button></div>
             </form>
 
@@ -54,11 +55,14 @@
                     </div>
                     <table class="table table-sm mb-3">
                         <c:forEach var="d" items="${pedido.detalles}">
-                            <tr><td>${d.cantidad} × <c:out value="${d.producto.nombre}"/></td>
+                            <tr><td>${d.cantidad} × <c:out value="${d.producto.nombre}"/><c:if test="${d.porPresentacion}"> <span class="pastilla-presentacion">${d.presentacionTexto}</span></c:if></td>
                                 <td class="text-end">S/ <fmt:formatNumber value="${d.subtotal}" minFractionDigits="2" maxFractionDigits="2"/></td></tr>
                         </c:forEach>
                         <tr class="fw-bold"><td>Total</td><td class="text-end">S/ <fmt:formatNumber value="${pedido.total}" minFractionDigits="2" maxFractionDigits="2"/></td></tr>
                     </table>
+                    <c:if test="${pedido.catering and not empty pedido.evento}">
+                        <p class="small mb-3"><span class="text-muted">Evento:</span> <c:out value="${pedido.evento.tipoServicio}"/> · ${pedido.evento.personasTexto} · ${pedido.evento.fechaEventoTexto}</p>
+                    </c:if>
                     <a class="btn btn-whatsapp" target="_blank" rel="noopener"
                        href="https://wa.me/${applicationScope.whatsappNumero}?text=Hola%2C%20consulto%20por%20mi%20pedido%20${pedido.idPedido}">
                         <i class="bi bi-whatsapp"></i> Consultar por WhatsApp</a>

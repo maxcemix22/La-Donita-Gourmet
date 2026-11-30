@@ -25,6 +25,15 @@ public class SeguridadFilter implements Filter {
         HttpSession sesion = req.getSession(false);
 
         if (sesion == null || sesion.getAttribute(ControladorBase.USUARIO_SESION) == null) {
+            // Recuerda la página pedida (ej. el enlace de WhatsApp del repartidor a su pedido) para volver
+            // a ella después del login. Solo GET y solo rutas internas /admin.
+            if ("GET".equalsIgnoreCase(req.getMethod())) {
+                String destino = req.getRequestURI().substring(req.getContextPath().length())
+                        + (req.getQueryString() == null ? "" : "?" + req.getQueryString());
+                if (ControladorBase.destinoSeguro(destino)) {
+                    req.getSession().setAttribute(ControladorBase.DESTINO_LOGIN, destino);
+                }
+            }
             resp.sendRedirect(req.getContextPath() + "/login");
             return;
         }

@@ -46,9 +46,32 @@ public final class Config {
         return "demo".equalsIgnoreCase(get("db.modo", "mysql"));
     }
 
-    /** Número de WhatsApp del negocio con código de país, solo dígitos (ej. 51912679851). */
+    /** Número de WhatsApp del negocio con código de país, solo dígitos (carta Nov–Dic 2026: 937 227 925). */
     public static String whatsapp() {
-        return get("app.whatsapp", "51912679851").replaceAll("\\D", "");
+        return get("app.whatsapp", "51937227925").replaceAll("\\D", "");
+    }
+
+    /**
+     * Dirección pública de la aplicación, sin "/" final (ej. https://ladonita.onrender.com).
+     * Se usa en los enlaces de los correos y mensajes de WhatsApp (seguimiento, pedido del repartidor).
+     * Nunca se toma de la cabecera Host de la petición para evitar enlaces manipulados.
+     */
+    public static String appUrl() {
+        String url = get("app.url", "http://localhost:8080/ladonita");
+        return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
+    }
+
+    /** true para marcar la cookie de sesión como Secure (solo con HTTPS, por ejemplo en Render). */
+    public static boolean cookieSegura() {
+        return Boolean.parseBoolean(get("app.cookie_segura", "false"));
+    }
+
+    public static int entero(String clave, int porDefecto) {
+        try {
+            return Integer.parseInt(get(clave, String.valueOf(porDefecto)));
+        } catch (NumberFormatException e) {
+            return porDefecto;
+        }
     }
 
     /** Carpeta donde se guardan las fotos subidas desde el panel (fuera del WAR para no perderlas). */

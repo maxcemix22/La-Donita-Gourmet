@@ -11,7 +11,7 @@
         </packagings>
         <goals>
             <goal>package</goal>
-            <goal>org.eclipse.jetty.ee10:jetty-ee10-maven-plugin:12.0.14:run</goal>
+            <goal>org.eclipse.jetty.ee10:jetty-ee10-maven-plugin:12.0.41:run</goal>
         </goals>
     </action>
     <action>
@@ -19,7 +19,7 @@
         <displayName>Ejecutar en modo DEMO (sin MySQL)</displayName>
         <goals>
             <goal>package</goal>
-            <goal>org.eclipse.jetty.ee10:jetty-ee10-maven-plugin:12.0.14:run</goal>
+            <goal>org.eclipse.jetty.ee10:jetty-ee10-maven-plugin:12.0.41:run</goal>
         </goals>
         <properties>
             <Env.LADONITA_DB_MODO>demo</Env.LADONITA_DB_MODO>
@@ -30,7 +30,7 @@
         <displayName>Ejecutar con MySQL</displayName>
         <goals>
             <goal>package</goal>
-            <goal>org.eclipse.jetty.ee10:jetty-ee10-maven-plugin:12.0.14:run</goal>
+            <goal>org.eclipse.jetty.ee10:jetty-ee10-maven-plugin:12.0.41:run</goal>
         </goals>
         <properties>
             <Env.LADONITA_DB_MODO>mysql</Env.LADONITA_DB_MODO>

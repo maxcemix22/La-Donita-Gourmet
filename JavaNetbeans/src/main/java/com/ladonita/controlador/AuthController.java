@@ -42,6 +42,11 @@ public class AuthController extends ControladorBase {
             redirigir(req, resp, inicioPanel(usuarioActual(req)));
             return;
         }
+        HttpSession sesion = req.getSession(false);
+        if (sesion != null && sesion.getAttribute(DESTINO_LOGIN) instanceof String destino && destino.contains("pedidos/detalle")) {
+            String id = destino.replaceAll(".*[?&]id=([A-Z]{3}\\d{3}).*", "$1");
+            req.setAttribute("avisoDestino", "Inicia sesión para ver el pedido " + (Validador.id(id) ? id : "") + ".");
+        }
         vista(req, resp, "login");
     }
 
@@ -98,7 +103,10 @@ public class AuthController extends ControladorBase {
         sesion.setAttribute(USUARIO_SESION, u);
         Bitacora.info(req, "LOGIN", "rol=" + u.getRol().getValorBD());
         flash(req, "success", "¡Bienvenido(a), " + u.getNombres() + "!");
-        redirigir(req, resp, inicioPanel(u));
+        // Si llegó desde un enlace (ej. WhatsApp del pedido asignado), vuelve a esa página.
+        Object destino = sesion.getAttribute(DESTINO_LOGIN);
+        sesion.removeAttribute(DESTINO_LOGIN);
+        redirigir(req, resp, destino instanceof String d && destinoSeguro(d) ? d : inicioPanel(u));
     }
 
     private void cerrarSesion(HttpServletRequest req, HttpServletResponse resp) throws IOException {

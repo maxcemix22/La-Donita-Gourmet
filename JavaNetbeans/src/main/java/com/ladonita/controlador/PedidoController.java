@@ -17,13 +17,16 @@ import com.ladonita.modelo.entidades.EstadoPedido;
 import com.ladonita.modelo.entidades.ItemCarrito;
 import com.ladonita.modelo.entidades.MetodoEntrega;
 import com.ladonita.modelo.entidades.Pedido;
+import com.ladonita.modelo.entidades.Presentacion;
 import com.ladonita.modelo.entidades.Producto;
 import com.ladonita.modelo.entidades.Rol;
 import com.ladonita.modelo.entidades.TipoPedido;
 import com.ladonita.modelo.entidades.Usuario;
 import com.ladonita.util.Bitacora;
 import com.ladonita.util.Conexion;
+import com.ladonita.util.Notificador;
 import com.ladonita.util.Validador;
+import com.ladonita.util.WhatsApp;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
@@ -52,6 +55,8 @@ import java.util.Set;
 public class PedidoController extends ControladorBase {
 
     private static final String PEDIDOS_SESION = "pedidosRealizados";
+    /** Pedido al que se acaba de asignar repartidor: su detalle resalta el botón "Avisar por WhatsApp". */
+    private static final String AVISO_REPARTIDOR = "avisoRepartidor";
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -115,18 +120,39 @@ public class PedidoController extends ControladorBase {
                 ClienteDAO clienteDAO = new ClienteDAOImpl(cn);
                 PedidoDAO pedidoDAO = new PedidoDAOImpl(cn);
 
-                // Precios siempre desde la BD, nunca desde la sesión o el formulario.
+                // Precios siempre desde la BD (presentación x25/x50/x100), nunca desde la sesión o el formulario.
                 for (ItemCarrito item : carrito.getItems()) {
                     Producto actual = productoDAO.buscarPorId(item.getProducto().getIdProducto());
                     if (actual == null || !actual.isEstado()) {
                         throw new StockInsuficienteException(item.getProducto().getNombre());
                     }
-                    pedido.agregarDetalle(new DetallePedido(actual, item.getCantidad()));
+                    if (item.isPorPresentacion()) {
+                        Presentacion pres = actual.getPresentacion(item.getUnidadesPresentacion());
+                        if (pres == null) {
+                            throw new StockInsuficienteException(actual.getNombre() + " (" + item.getPresentacionTexto() + ")");
+                        }
+                        pedido.agregarDetalle(new DetallePedido(actual, pres.getUnidades(), pres.getPrecio(), item.getCantidad()));
+                    } else {
+                        if (actual.isConPresentaciones()) {
+                            throw new StockInsuficienteException(actual.getNombre());
+                        }
+                        pedido.agregarDetalle(new DetallePedido(actual, item.getCantidad()));
+                    }
                 }
 
-                // Cliente recurrente: se reconoce por su teléfono.
+                // Cliente recurrente: se reconoce por su teléfono. Sus datos se actualizan con lo que
+                // escribió ahora (DEF-05: antes el pedido quedaba a nombre del cliente anterior).
                 Cliente existente = clienteDAO.buscarPorTelefono(cliente.getTelefono());
                 if (existente != null) {
+                    existente.setNombres(cliente.getNombres());
+                    existente.setApellidos(cliente.getApellidos());
+                    if (cliente.getCorreo() != null) {
+                        existente.setCorreo(cliente.getCorreo());
+                    }
+                    if (cliente.getDireccionReferencia() != null) {
+                        existente.setDireccionReferencia(cliente.getDireccionReferencia());
+                    }
+                    clienteDAO.actualizar(existente);
                     cliente = existente;
                 } else {
                     clienteDAO.insertar(cliente);
@@ -152,6 +178,8 @@ public class PedidoController extends ControladorBase {
         pedidosDeSesion(req).add(pedido.getIdPedido());
         Bitacora.info(req, "PEDIDO_REGISTRADO", pedido.getIdPedido() + " cliente=" + pedido.getCliente().getIdCliente()
                 + " tipo=" + pedido.getTipo().getValorBD() + " total=S/ " + pedido.getTotal());
+        // Correo / WhatsApp de "pedido recibido" al cliente (en segundo plano).
+        Notificador.pedidoRegistrado(pedido);
         redirigir(req, resp, "/pedido/confirmacion?id=" + pedido.getIdPedido());
     }
 
@@ -164,7 +192,9 @@ public class PedidoController extends ControladorBase {
         }
         Pedido pedido = cargarPedido(id);
         req.setAttribute("pedido", pedido);
-        req.setAttribute("enlaceWhatsapp", com.ladonita.util.WhatsApp.enlacePedido(pedido));
+        req.setAttribute("enlaceWhatsapp", WhatsApp.enlacePedido(pedido));
+        req.setAttribute("avisoCorreo", Notificador.correoActivo() && pedido.getCliente().getCorreo() != null);
+        req.setAttribute("avisoWhatsapp", Notificador.whatsappAutomatico());
         vista(req, resp, "confirmacion");
     }
 
@@ -334,12 +364,28 @@ public class PedidoController extends ControladorBase {
         }
         req.setAttribute("pedido", p);
         req.setAttribute("estadosPermitidos", estadosPermitidos(u, p));
+        // Mensaje para el cliente según el estado actual (botón "Escribir al cliente").
+        req.setAttribute("enlaceCliente", WhatsApp.enlaceA(p.getCliente().getTelefono(),
+                Notificador.mensajeCliente(p, p.getEstado())));
+        req.setAttribute("whatsappAutomatico", Notificador.whatsappAutomatico());
         if (!u.isRepartidor() && p.isDelivery()) {
             try (Connection cn = Conexion.getConexion()) {
                 UsuarioDAO usuarioDAO = new UsuarioDAOImpl(cn);
-                req.setAttribute("repartidores", usuarioDAO.listarPorRol(Rol.REPARTIDOR));
+                List<Usuario> repartidores = usuarioDAO.listarPorRol(Rol.REPARTIDOR);
+                req.setAttribute("repartidores", repartidores);
+                if (p.getRepartidor() != null) {
+                    // Aviso manual al repartidor (wa.me) con el enlace directo a este pedido.
+                    Usuario rep = repartidores.stream().filter(r -> r.getIdUsuario().equals(p.getRepartidor().getIdUsuario()))
+                            .findFirst().orElse(p.getRepartidor());
+                    req.setAttribute("enlaceRepartidor", WhatsApp.enlaceA(rep.getTelefono(), Notificador.mensajeRepartidor(p, rep)));
+                }
             } catch (SQLException e) {
                 throw new ServletException("No se pudo conectar a la base de datos", e);
+            }
+            HttpSession sesion = req.getSession();
+            if (id.equals(sesion.getAttribute(AVISO_REPARTIDOR))) {
+                req.setAttribute("resaltarAvisoRepartidor", true);
+                sesion.removeAttribute(AVISO_REPARTIDOR);
             }
         }
         vista(req, resp, "admin/detallePedido");
@@ -358,7 +404,11 @@ public class PedidoController extends ControladorBase {
             boolean cambiado = bd(cn -> new PedidoDAOImpl(cn).actualizarEstado(id, p.getEstado(), nuevo));
             if (cambiado) {
                 Bitacora.info(req, "PEDIDO_ESTADO", id + " " + p.getEstado().getValorBD() + " -> " + nuevo.getValorBD());
-                flash(req, "success", "Pedido " + id + " actualizado a \"" + nuevo.getEtiqueta() + "\".");
+                p.setEstado(nuevo);
+                // DEF-01: el cliente recibe correo / WhatsApp cuando se confirma, sale a reparto o se entrega.
+                boolean avisado = Notificador.estadoActualizado(p, nuevo);
+                flash(req, "success", "Pedido " + id + " actualizado a \"" + nuevo.getEtiqueta() + "\"."
+                        + (avisado ? " Le avisamos al cliente." : ""));
             } else {
                 flash(req, "warning", "Otro usuario cambió este pedido hace un momento. Revisa su estado actual.");
             }
@@ -376,11 +426,18 @@ public class PedidoController extends ControladorBase {
             return;
         }
         try (Connection cn = Conexion.getConexion()) {
-            boolean esRepartidor = new UsuarioDAOImpl(cn).listarPorRol(Rol.REPARTIDOR).stream()
-                    .anyMatch(r -> r.getIdUsuario().equals(idRepartidor));
-            if (esRepartidor && new PedidoDAOImpl(cn).asignarRepartidor(id, idRepartidor)) {
+            Usuario repartidor = new UsuarioDAOImpl(cn).listarPorRol(Rol.REPARTIDOR).stream()
+                    .filter(r -> r.getIdUsuario().equals(idRepartidor)).findFirst().orElse(null);
+            PedidoDAO dao = new PedidoDAOImpl(cn);
+            if (repartidor != null && dao.asignarRepartidor(id, idRepartidor)) {
                 Bitacora.info(req, "PEDIDO_REPARTIDOR", id + " repartidor=" + idRepartidor);
-                flash(req, "success", "Repartidor asignado al pedido " + id + ".");
+                // Aviso al repartidor por WhatsApp con el enlace directo al pedido.
+                Pedido p = dao.buscarPorId(id);
+                boolean automatico = p != null && Notificador.repartidorAsignado(p, repartidor);
+                req.getSession().setAttribute(AVISO_REPARTIDOR, id);
+                flash(req, "success", "Repartidor " + repartidor.getNombres() + " asignado al pedido " + id + ". "
+                        + (automatico ? "Le enviamos un WhatsApp con el enlace al pedido."
+                                      : "Usa el botón «Avisar por WhatsApp» para enviarle el enlace del pedido."));
             } else {
                 flash(req, "danger", "No se pudo asignar el repartidor.");
             }

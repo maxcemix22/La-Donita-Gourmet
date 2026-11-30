@@ -37,6 +37,12 @@
         <session-timeout>30</session-timeout>
         <cookie-config>
             <http-only>true</http-only>
+            <!-- HZ-04: la cookie de sesión no viaja en peticiones iniciadas por otros sitios.
+                 Secure se activa con LADONITA_APP_COOKIE_SEGURA=true cuando hay HTTPS (AppListener). -->
+            <attribute>
+                <attribute-name>SameSite</attribute-name>
+                <attribute-value>Lax</attribute-value>
+            </attribute>
         </cookie-config>
         <tracking-mode>COOKIE</tracking-mode>
     </session-config>
@@ -50,8 +56,17 @@
         </jsp-property-group>
     </jsp-config>
 
+    <!-- HZ-05: páginas de error propias (sin versión del servidor ni detalles técnicos) -->
+    <error-page>
+        <error-code>400</error-code>
+        <location>/WEB-INF/vistas/error.jsp</location>
+    </error-page>
     <error-page>
         <error-code>403</error-code>
+        <location>/WEB-INF/vistas/error.jsp</location>
+    </error-page>
+    <error-page>
+        <error-code>405</error-code>
         <location>/WEB-INF/vistas/error.jsp</location>
     </error-page>
     <error-page>

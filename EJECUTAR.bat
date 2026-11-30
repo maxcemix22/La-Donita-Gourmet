@@ -66,13 +66,18 @@ rem Vigilante: relanza este mismo .bat minimizado para abrir el navegador cuando
 start "" /min cmd /c ""%~f0" esperar"
 
 rem Iniciar Jetty
-echo [DEBUG] Carpeta: %CD%
-if exist pom.xml (echo [DEBUG] pom.xml OK) else (echo [DEBUG] NO hay pom.xml aqui)
+if not exist pom.xml (
+    echo [ERROR] No se encontro JavaNetbeans\pom.xml. Ejecuta este archivo desde la raiz del proyecto.
+    pause
+    exit /b 1
+)
+rem Enlaces de los correos y WhatsApp (seguimiento y pedido del repartidor)
+if not defined LADONITA_APP_URL set "LADONITA_APP_URL=http://localhost:8080/ladonita"
 
 if /i "%MVN%"=="mvn" (
-    call mvn.cmd -e org.eclipse.jetty.ee10:jetty-ee10-maven-plugin:12.0.14:run
+    call mvn.cmd -e org.eclipse.jetty.ee10:jetty-ee10-maven-plugin:12.0.41:run
 ) else (
-    call "%MVN%" -e org.eclipse.jetty.ee10:jetty-ee10-maven-plugin:12.0.14:run
+    call "%MVN%" -e org.eclipse.jetty.ee10:jetty-ee10-maven-plugin:12.0.41:run
 )
 
 echo.

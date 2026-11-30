@@ -1,5 +1,27 @@
-# Copia este archivo como db.properties (en esta misma carpeta, JavaNetbeans) y completa tus datos.
-# db.properties NO se sube a Git (está en .gitignore).
-db.url=jdbc:mysql://localhost:3306/ladonita_gourmet?useUnicode=true&characterEncoding=UTF-8
+# Ejemplo de configuracion (version 1.1). El archivo que lee la aplicacion es
+# JavaNetbeans/src/main/resources/db.properties. Lo recomendado es NO escribir claves ahi
+# y usar variables de entorno (tienen prioridad sobre el archivo):
+#
+#   LADONITA_DB_MODO=mysql
+#   LADONITA_DB_URL=jdbc:mysql://localhost:3306/ladonita_gourmet?sslMode=PREFERRED&allowPublicKeyRetrieval=true&serverTimezone=America/Lima&characterEncoding=UTF-8
+#   LADONITA_DB_USER=root
+#   LADONITA_DB_PASSWORD=********
+#   LADONITA_APP_URL=https://ladonita-gourmet.onrender.com
+#   LADONITA_APP_WHATSAPP=51937227925
+#   LADONITA_APP_COOKIE_SEGURA=true            (solo con HTTPS)
+#
+# Correo al cliente (Gmail con contrasena de aplicacion):
+#   LADONITA_MAIL_HOST=smtp.gmail.com
+#   LADONITA_MAIL_PORT=587
+#   LADONITA_MAIL_USUARIO=ladonitagourmet8@gmail.com
+#   LADONITA_MAIL_CLAVE=<contrasena de aplicacion de 16 letras, sin espacios>
+#
+# WhatsApp automatico (opcional, API de WhatsApp Cloud de Meta):
+#   LADONITA_WHATSAPP_TOKEN=<token de acceso permanente>
+#   LADONITA_WHATSAPP_PHONE_ID=<Phone number ID>
+#   LADONITA_WHATSAPP_PLANTILLA_CLIENTE=<plantilla aprobada, 4 variables>
+#   LADONITA_WHATSAPP_PLANTILLA_REPARTIDOR=<plantilla aprobada, 4 variables>
+db.modo=mysql
+db.url=jdbc:mysql://localhost:3306/ladonita_gourmet?sslMode=PREFERRED&allowPublicKeyRetrieval=true&serverTimezone=America/Lima&characterEncoding=UTF-8
 db.user=root
 db.password=

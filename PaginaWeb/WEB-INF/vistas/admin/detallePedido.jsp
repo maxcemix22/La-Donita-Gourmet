@@ -36,12 +36,14 @@
                 <div class="table-responsive">
                     <table class="table align-middle">
                         <thead class="table-light">
-                        <tr><th>Producto</th><th class="text-center">Cant.</th><th class="text-end">P. unit.</th><th class="text-end">Subtotal</th></tr>
+                        <tr><th>Producto</th><th class="text-center">Presentación</th><th class="text-center">Cant.</th><th class="text-end">Precio</th><th class="text-end">Subtotal</th></tr>
                         </thead>
                         <tbody>
                         <c:forEach var="d" items="${pedido.detalles}">
                             <tr>
                                 <td><c:out value="${d.producto.nombre}"/><div class="small text-muted"><c:out value="${d.producto.categoria.nombre}"/></div></td>
+                                <td class="text-center"><span class="pastilla-presentacion">${d.presentacionTexto}</span>
+                                    <c:if test="${d.porPresentacion}"><div class="small text-muted">${d.unidadesTotales} bocaditos</div></c:if></td>
                                 <td class="text-center">${d.cantidad}</td>
                                 <td class="text-end">S/ <fmt:formatNumber value="${d.precioUnitario}" minFractionDigits="2" maxFractionDigits="2"/></td>
                                 <td class="text-end">S/ <fmt:formatNumber value="${d.subtotal}" minFractionDigits="2" maxFractionDigits="2"/></td>
@@ -49,7 +51,7 @@
                         </c:forEach>
                         </tbody>
                         <tfoot>
-                        <tr class="linea-total"><td colspan="3">Total</td>
+                        <tr class="linea-total"><td colspan="4">Total</td>
                             <td class="text-end">S/ <fmt:formatNumber value="${pedido.total}" minFractionDigits="2" maxFractionDigits="2"/></td></tr>
                         </tfoot>
                     </table>
@@ -66,7 +68,7 @@
                     <div class="row g-3 small">
                         <div class="col-sm-4"><div class="text-muted">Fecha y hora</div><div class="fw-semibold">${pedido.evento.fechaEventoTexto}</div></div>
                         <div class="col-sm-4"><div class="text-muted">Tipo de evento</div><div class="fw-semibold"><c:out value="${pedido.evento.tipoServicio}"/></div></div>
-                        <div class="col-sm-4"><div class="text-muted">Personas</div><div class="fw-semibold">${pedido.evento.cantidadPersonas}</div></div>
+                        <div class="col-sm-4"><div class="text-muted">Invitados</div><div class="fw-semibold">${pedido.evento.personasTexto}</div></div>
                         <div class="col-12"><div class="text-muted">Dirección</div><div class="fw-semibold"><c:out value="${pedido.evento.direccionEvento}"/></div></div>
                         <c:if test="${not empty pedido.evento.observaciones}">
                             <div class="col-12"><div class="text-muted">Detalles</div><c:out value="${pedido.evento.observaciones}"/></div>
@@ -81,11 +83,14 @@
                 <h5 class="panel-titulo mb-3">Cliente</h5>
                 <div class="fw-semibold"><c:out value="${pedido.cliente.nombreCompleto}"/></div>
                 <div class="small text-muted mb-2">${pedido.cliente.idCliente}</div>
-                <div class="small"><i class="bi bi-telephone"></i> <c:out value="${pedido.cliente.telefono}"/></div>
-                <a class="btn btn-whatsapp btn-sm mt-2" target="_blank" rel="noopener"
-                   href="https://wa.me/51${pedido.cliente.telefono}?text=${fn:escapeXml('Hola, le escribimos de La Doñita Gourmet sobre su pedido ')}${pedido.idPedido}"><i class="bi bi-whatsapp"></i> Escribir al cliente</a>
+                <div class="small"><i class="bi bi-telephone"></i> <a href="tel:<c:out value='${pedido.cliente.telefono}'/>" class="text-decoration-none"><c:out value="${pedido.cliente.telefono}"/></a></div>
                 <c:if test="${not empty pedido.cliente.correo}">
                     <div class="small"><i class="bi bi-envelope"></i> <c:out value="${pedido.cliente.correo}"/></div>
+                </c:if>
+                <c:if test="${not empty enlaceCliente}">
+                    <a class="btn btn-whatsapp btn-sm mt-2" target="_blank" rel="noopener" href="<c:out value='${enlaceCliente}'/>"
+                       title="Abre WhatsApp con un mensaje sobre el estado actual del pedido y el enlace de seguimiento">
+                        <i class="bi bi-whatsapp"></i> Escribir al cliente</a>
                 </c:if>
             </div>
 
@@ -94,13 +99,24 @@
                 <div class="small mb-1"><span class="text-muted">Método:</span> ${pedido.metodoEntrega.etiqueta}</div>
                 <div class="small mb-1"><span class="text-muted">Fecha estimada:</span> ${pedido.fechaEntregaTexto}</div>
                 <c:if test="${pedido.delivery}">
-                    <div class="small mb-3"><span class="text-muted">Dirección:</span> <c:out value="${pedido.direccionEntrega}"/></div>
+                    <div class="small mb-1"><span class="text-muted">Dirección:</span> <c:out value="${pedido.direccionEntrega}"/></div>
+                    <c:url var="mapa" value="https://www.google.com/maps/search/">
+                        <c:param name="api" value="1"/><c:param name="query" value="${pedido.direccionEntrega}"/>
+                    </c:url>
+                    <a class="small d-inline-block mb-3" href="<c:out value='${mapa}'/>" target="_blank" rel="noopener"><i class="bi bi-map"></i> Ver en Google Maps</a>
                     <div class="small mb-2"><span class="text-muted">Repartidor:</span>
                         <c:choose>
                             <c:when test="${empty pedido.repartidor}"><span class="text-warning fw-semibold">Sin asignar</span></c:when>
                             <c:otherwise><c:out value="${pedido.repartidor.nombreCompleto}"/></c:otherwise>
                         </c:choose>
                     </div>
+                    <c:if test="${not empty enlaceRepartidor and pedido.estado.nombre != 'ENTREGADO'}">
+                        <a class="btn btn-whatsapp btn-sm w-100 mb-2 ${resaltarAvisoRepartidor ? 'aviso-resaltado' : ''}" target="_blank" rel="noopener"
+                           href="<c:out value='${enlaceRepartidor}'/>"
+                           title="Abre WhatsApp con el pedido y el enlace directo para el repartidor">
+                            <i class="bi bi-whatsapp"></i> Avisar por WhatsApp a <c:out value="${pedido.repartidor.nombres}"/></a>
+                        <p class="small text-muted mb-3">${whatsappAutomatico ? 'También se le envía automáticamente al asignarlo.' : 'Le llega el pedido con el enlace directo para verlo en el panel.'}</p>
+                    </c:if>
                     <c:if test="${not usuarioSesion.repartidor and pedido.estado.nombre != 'ENTREGADO'}">
                         <form method="post" action="${ctx}/admin/pedidos/repartidor" class="d-flex gap-2">
                             <input type="hidden" name="_csrf" value="${sessionScope.csrfToken}">

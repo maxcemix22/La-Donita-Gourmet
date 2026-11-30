@@ -22,7 +22,9 @@
             <c:when test="${codigo == 403}">
                 <i class="bi bi-shield-lock"></i>
                 <h4 class="mt-3">Acción no permitida</h4>
-                <p>Tu sesión pudo haber expirado. Recarga la página e inténtalo nuevamente.</p>
+                <%-- DEF-06: muestra el motivo real (ej. "Tu rol no tiene acceso a este reporte.") --%>
+                <c:set var="motivo" value="${requestScope['jakarta.servlet.error.message']}"/>
+                <p><c:out value="${not empty motivo ? motivo : 'Tu sesión pudo haber expirado. Recarga la página e inténtalo nuevamente.'}"/></p>
             </c:when>
             <c:otherwise>
                 <i class="bi bi-cup-hot"></i>
@@ -30,7 +32,7 @@
                 <p>No pudimos completar tu solicitud. Inténtalo de nuevo en unos minutos.</p>
             </c:otherwise>
         </c:choose>
-        <a href="${ctx}/catalogo" class="btn btn-ld">Volver al inicio</a>
+        <a href="${ctx}/${empty sessionScope.usuarioSesion ? 'catalogo' : 'admin'}" class="btn btn-ld">Volver al inicio</a>
     </div>
 </div>
 <%@ include file="fragmentos/pie.jspf" %>

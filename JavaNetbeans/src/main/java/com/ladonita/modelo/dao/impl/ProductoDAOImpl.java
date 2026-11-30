@@ -3,6 +3,7 @@ package com.ladonita.modelo.dao.impl;
 import com.ladonita.modelo.dao.DAOException;
 import com.ladonita.modelo.dao.ProductoDAO;
 import com.ladonita.modelo.entidades.Categoria;
+import com.ladonita.modelo.entidades.Presentacion;
 import com.ladonita.modelo.entidades.Producto;
 import com.ladonita.util.GeneradorId;
 import java.sql.Connection;
@@ -10,7 +11,9 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class ProductoDAOImpl implements ProductoDAO {
 
@@ -65,6 +68,32 @@ public class ProductoDAOImpl implements ProductoDAO {
     }
 
     @Override
+    public boolean guardarPresentaciones(String idProducto, List<Presentacion> presentaciones) {
+        try {
+            try (PreparedStatement ps = cn.prepareStatement("DELETE FROM PresentacionProducto WHERE id_producto = ?")) {
+                ps.setString(1, idProducto);
+                ps.executeUpdate();
+            }
+            if (presentaciones == null || presentaciones.isEmpty()) {
+                return true;
+            }
+            String sql = "INSERT INTO PresentacionProducto (id_producto, unidades, precio) VALUES (?, ?, ?)";
+            try (PreparedStatement ps = cn.prepareStatement(sql)) {
+                for (Presentacion pr : presentaciones) {
+                    ps.setString(1, idProducto);
+                    ps.setInt(2, pr.getUnidades());
+                    ps.setBigDecimal(3, pr.getPrecio());
+                    ps.addBatch();
+                }
+                ps.executeBatch();
+            }
+            return true;
+        } catch (SQLException e) {
+            throw new DAOException("Error al guardar las presentaciones del producto", e);
+        }
+    }
+
+    @Override
     public boolean eliminar(String idProducto) {
         try {
             boolean tieneVentas;
@@ -74,14 +103,22 @@ public class ProductoDAOImpl implements ProductoDAO {
                     tieneVentas = rs.next();
                 }
             }
-            String sql = tieneVentas
-                    ? "UPDATE Producto SET estado = FALSE WHERE id_producto = ?"
-                    : "DELETE FROM Producto WHERE id_producto = ?";
-            try (PreparedStatement ps = cn.prepareStatement(sql)) {
-                ps.setString(1, idProducto);
-                ps.executeUpdate();
+            if (tieneVentas) {
+                try (PreparedStatement ps = cn.prepareStatement("UPDATE Producto SET estado = FALSE WHERE id_producto = ?")) {
+                    ps.setString(1, idProducto);
+                    ps.executeUpdate();
+                }
+                return false;
             }
-            return !tieneVentas;
+            // Sin ventas: primero sus presentaciones (clave foránea) y luego el producto.
+            for (String sql : new String[]{"DELETE FROM PresentacionProducto WHERE id_producto = ?",
+                                           "DELETE FROM Producto WHERE id_producto = ?"}) {
+                try (PreparedStatement ps = cn.prepareStatement(sql)) {
+                    ps.setString(1, idProducto);
+                    ps.executeUpdate();
+                }
+            }
+            return true;
         } catch (SQLException e) {
             throw new DAOException("Error al eliminar el producto", e);
         }
@@ -102,7 +139,8 @@ public class ProductoDAOImpl implements ProductoDAO {
         StringBuilder sql = new StringBuilder(SELECT).append("WHERE p.estado = TRUE AND c.estado = TRUE ");
         List<String> params = new ArrayList<>();
         filtrar(sql, params, idCategoria, texto);
-        sql.append("ORDER BY c.id_categoria, p.nombre_producto");
+        // Mismo orden que la carta: por categoría y luego por código.
+        sql.append("ORDER BY c.id_categoria, p.id_producto");
         return consultar(sql.toString(), params.toArray(new String[0]));
     }
 
@@ -166,10 +204,36 @@ public class ProductoDAOImpl implements ProductoDAO {
                     lista.add(mapear(rs));
                 }
             }
+            cargarPresentaciones(lista);
         } catch (SQLException e) {
             throw new DAOException("Error al consultar productos", e);
         }
         return lista;
+    }
+
+    /** Completa las presentaciones (x25, x50, x100) de los productos con una sola consulta. */
+    private void cargarPresentaciones(List<Producto> productos) throws SQLException {
+        if (productos.isEmpty()) {
+            return;
+        }
+        boolean uno = productos.size() == 1;
+        String sql = "SELECT id_producto, unidades, precio FROM PresentacionProducto "
+                + (uno ? "WHERE id_producto = ? " : "") + "ORDER BY id_producto, unidades";
+        Map<String, List<Presentacion>> mapa = new HashMap<>();
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
+            if (uno) {
+                ps.setString(1, productos.get(0).getIdProducto());
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    mapa.computeIfAbsent(rs.getString("id_producto"), k -> new ArrayList<>())
+                            .add(new Presentacion(rs.getInt("unidades"), rs.getBigDecimal("precio")));
+                }
+            }
+        }
+        for (Producto p : productos) {
+            p.setPresentaciones(mapa.getOrDefault(p.getIdProducto(), List.of()));
+        }
     }
 
     private Producto mapear(ResultSet rs) throws SQLException {

@@ -145,7 +145,7 @@
                                                 class="fw-semibold text-decoration-none"
                                                 style="color: var(--ld-espresso)">
                                                 <c:out value="${ev.evento.tipoServicio}" /> ·
-                                                ${ev.evento.cantidadPersonas} personas
+                                                ${ev.evento.personasTexto}
                                             </a>
                                             <div class="text-muted">
                                                 <c:out value="${ev.cliente.nombreCompleto}" /> · ${ev.idPedido}
@@ -181,7 +181,7 @@
                                     <li>
                                         <img class="miniatura-tabla"
                                             src="${p.fotoExterna ? '' : ctx.concat('/')}${p.fotoRuta}" alt=""
-                                            onerror="this.onerror=null;this.src='${ctx}/recursos/img/categorias/${p.categoria.idCategoria}.jpg'">
+                                            data-respaldo="${ctx}/${p.fotoCategoria}">
                                         <div class="flex-grow-1 small">
                                             <div class="fw-semibold">
                                                 <c:out value="${p.nombre}" />

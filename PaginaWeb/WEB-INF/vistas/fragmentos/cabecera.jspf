@@ -5,21 +5,25 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><c:out value="${titulo}"/> | La Doñita Gourmet</title>
-    <link rel="icon" type="image/png" href="${ctx}/recursos/img/logo.png">
+    <meta name="description" content="La Doñita Gourmet: bocaditos salados y dulces por 25, 50 o 100 unidades y catering artesanal para eventos en Lima.">
+    <meta name="theme-color" content="#7A1E21">
+    <link rel="icon" type="image/png" sizes="32x32" href="${ctx}/recursos/img/icono-32.png">
+    <link rel="apple-touch-icon" href="${ctx}/recursos/img/icono-180.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <link href="${ctx}/recursos/css/estilos.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
+          integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet"
+          integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+" crossorigin="anonymous">
+    <link href="${ctx}/recursos/css/estilos.css?v=1.1" rel="stylesheet">
 </head>
 <body>
 <header class="cabecera">
     <nav class="navbar navbar-expand-lg">
         <div class="container contenedor">
             <a class="marca" href="${ctx}/catalogo">
-                <img src="${ctx}/recursos/img/logo.png" alt="La Doñita Gourmet">
-                <span><span class="nombre">La Doñita</span><span class="sub">Gourmet</span></span>
+                <img src="${ctx}/recursos/img/logo.png" alt="La Doñita Gourmet" width="105" height="50">
             </a>
             <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#menu"
                     aria-controls="menu" aria-expanded="false" aria-label="Abrir menú">
@@ -28,9 +32,9 @@
             <div class="collapse navbar-collapse" id="menu">
                 <ul class="navbar-nav mx-auto gap-lg-1">
                     <li class="nav-item"><a class="nav-link ${seccion == 'catalogo' and empty categoriaActual ? 'active' : ''}" href="${ctx}/catalogo">Inicio</a></li>
-                    <li class="nav-item"><a class="nav-link" href="${ctx}/catalogo#catalogo">Catálogo</a></li>
-                    <li class="nav-item"><a class="nav-link ${categoriaActual == 'CAT003' ? 'active' : ''}" href="${ctx}/catalogo?categoria=CAT003#catalogo">Combos</a></li>
-                    <li class="nav-item"><a class="nav-link ${categoriaActual == 'CAT002' ? 'active' : ''}" href="${ctx}/catalogo?categoria=CAT002#catalogo">Catering</a></li>
+                    <li class="nav-item"><a class="nav-link ${not empty categoriaActual ? 'active' : ''}" href="${ctx}/catalogo#catalogo">Carta</a></li>
+                    <li class="nav-item"><a class="nav-link" href="${ctx}/catalogo#eventos">Eventos</a></li>
+                    <li class="nav-item"><a class="nav-link" href="${ctx}/catalogo#postres">Postres a medida</a></li>
                     <li class="nav-item"><a class="nav-link ${seccion == 'seguimiento' ? 'active' : ''}" href="${ctx}/seguimiento">Seguir pedido</a></li>
                     <c:if test="${not empty usuarioSesion}">
                         <li class="nav-item"><a class="nav-link ${seccion == 'admin' ? 'active' : ''}" href="${ctx}/admin">
@@ -59,7 +63,7 @@
                             </div>
                         </c:when>
                         <c:otherwise>
-                            <a href="${ctx}/login" class="text-muted small text-decoration-none" title="Acceso del personal"><i class="bi bi-person-lock fs-5"></i></a>
+                            <a href="${ctx}/login" class="text-muted small text-decoration-none" title="Acceso del personal"><i class="bi bi-person-lock fs-5"></i><span class="solo-lector">Acceso del personal</span></a>
                         </c:otherwise>
                     </c:choose>
                     <a href="${ctx}/carrito" class="btn-circulo" title="Mi carrito" aria-label="Mi carrito">

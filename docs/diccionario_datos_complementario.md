@@ -49,3 +49,24 @@ Solo existe para pedidos de tipo catering (relación 1:1 opcional con `pedido`).
 - `Repartidor.zona_reparto` y `Repartidor.licencia_conducir` son `NULL` permitido en el script.
 - `Pedido.fecha_entrega_estimada` y `Pedido.direccion_entrega` son `NULL` permitido (recojo en local no necesita dirección).
 - `Pedido.id_repartidor` apunta a `usuario.id_usuario` (no a `repartidor`).
+
+## PresentacionProducto (versión 1.1)
+
+Precios de venta de la Carta de Bocaditos (Nov–Dic 2026): cada bocadito se vende por 25, 50 o 100 unidades.
+
+| Atributo | Descripción | Tipo | Clave | Restricciones |
+|---|---|---|---|---|
+| id_producto | Producto al que pertenece la presentación | varchar(6) | primaria/foránea (`producto`) | NOT NULL |
+| unidades | Bocaditos que trae la presentación (25, 50, 100) | int | primaria | NOT NULL, CHECK > 0 |
+| precio | Precio de la presentación en soles | decimal(8,2) | no | NOT NULL, CHECK >= 0 |
+
+## DetallePedido: campo nuevo (versión 1.1)
+
+| Atributo | Descripción | Tipo | Clave | Restricciones |
+|---|---|---|---|---|
+| unidades_presentacion | Bocaditos por presentación vendida (25, 50, 100; 1 = venta por unidad). `cantidad` pasa a ser el número de presentaciones y `precio_unitario` el precio de la presentación | int | no | NOT NULL, default 1, CHECK > 0 |
+
+## Cambios de significado en la versión 1.1
+
+- `Producto.precio`: precio de referencia **por unidad** (precio x25 ÷ 25). Los precios de venta están en `PresentacionProducto`.
+- `Producto.stock_disponible`: se cuenta en **bocaditos**; un pedido de 2 × x 50 u descuenta 100. Stock bajo: 50 unidades o menos.

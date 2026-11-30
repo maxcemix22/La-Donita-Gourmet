@@ -83,9 +83,10 @@ public class PedidoDAOImpl implements PedidoDAO {
     }
 
     private void insertarDetalles(Pedido p) throws SQLException {
-        String sqlDetalle = "INSERT INTO DetallePedido (id_detalle, id_pedido, id_producto, cantidad, precio_unitario, "
-                + "subtotal) VALUES (?, ?, ?, ?, ?, ?)";
-        // Descuenta stock solo si alcanza: evita vender más de lo disponible aunque haya pedidos simultáneos.
+        String sqlDetalle = "INSERT INTO DetallePedido (id_detalle, id_pedido, id_producto, cantidad, unidades_presentacion, "
+                + "precio_unitario, subtotal) VALUES (?, ?, ?, ?, ?, ?, ?)";
+        // Descuenta stock (en bocaditos) solo si alcanza: evita vender más de lo disponible aunque haya
+        // pedidos simultáneos. 2 presentaciones x 25 u descuentan 50 unidades.
         String sqlStock = "UPDATE Producto SET stock_disponible = stock_disponible - ? "
                 + "WHERE id_producto = ? AND estado = TRUE AND stock_disponible >= ?";
         String primerId = GeneradorId.siguiente(cn, "DetallePedido", "id_detalle", "DET");
@@ -93,9 +94,9 @@ public class PedidoDAOImpl implements PedidoDAO {
         try (PreparedStatement psDet = cn.prepareStatement(sqlDetalle);
              PreparedStatement psStock = cn.prepareStatement(sqlStock)) {
             for (DetallePedido d : p.getDetalles()) {
-                psStock.setInt(1, d.getCantidad());
+                psStock.setInt(1, d.getUnidadesTotales());
                 psStock.setString(2, d.getProducto().getIdProducto());
-                psStock.setInt(3, d.getCantidad());
+                psStock.setInt(3, d.getUnidadesTotales());
                 if (psStock.executeUpdate() == 0) {
                     throw new StockInsuficienteException(d.getProducto().getNombre());
                 }
@@ -107,8 +108,9 @@ public class PedidoDAOImpl implements PedidoDAO {
                 psDet.setString(2, p.getIdPedido());
                 psDet.setString(3, d.getProducto().getIdProducto());
                 psDet.setInt(4, d.getCantidad());
-                psDet.setBigDecimal(5, d.getPrecioUnitario());
-                psDet.setBigDecimal(6, d.getSubtotal());
+                psDet.setInt(5, d.getUnidadesPresentacion());
+                psDet.setBigDecimal(6, d.getPrecioUnitario());
+                psDet.setBigDecimal(7, d.getSubtotal());
                 psDet.executeUpdate();
             }
         }
@@ -258,6 +260,7 @@ public class PedidoDAOImpl implements PedidoDAO {
                     d.setIdDetalle(rs.getString("id_detalle"));
                     d.setProducto(pr);
                     d.setCantidad(rs.getInt("cantidad"));
+                    d.setUnidadesPresentacion(rs.getInt("unidades_presentacion"));
                     d.setPrecioUnitario(rs.getBigDecimal("precio_unitario"));
                     d.setSubtotal(rs.getBigDecimal("subtotal"));
                     detalles.add(d);

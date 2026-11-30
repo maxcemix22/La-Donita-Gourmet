@@ -34,6 +34,11 @@ public class DatosEvento implements Serializable {
                 .getDisplayName(java.time.format.TextStyle.SHORT, new java.util.Locale("es", "PE")).replace(".", "");
     }
 
+    /** "1 persona" / "30 personas" (DEF-04: antes decía "1 personas"). */
+    public String getPersonasTexto() {
+        return cantidadPersonas + (cantidadPersonas == 1 ? " persona" : " personas");
+    }
+
     public int getDiaEvento() {
         return fechaEvento == null ? 0 : fechaEvento.getDayOfMonth();
     }

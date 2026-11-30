@@ -23,6 +23,94 @@ document.addEventListener("DOMContentLoaded", function () {
     alternar("tipo", "normal", "seccion-fecha-normal");
     alternar("metodoEntrega", "delivery", "seccion-delivery");
 
+    // Checkout: la dirección de referencia ("1. Tus datos") completa sola la dirección del evento
+    // (al elegir Catering) y la dirección de entrega (al elegir Delivery). En catering con delivery,
+    // la entrega toma la dirección del evento. Si el cliente escribe en esos campos, ya no se tocan.
+    var referencia = document.getElementById("direccion");
+    var dirEvento = document.getElementById("direccionEvento");
+    var dirEntrega = document.getElementById("direccionEntrega");
+    if (referencia && (dirEvento || dirEntrega)) {
+        var marcado = function (nombre) {
+            var r = document.querySelector('input[name="' + nombre + '"]:checked');
+            return r ? r.value : "";
+        };
+        var nota = function (campo, texto) {
+            var n = document.getElementById("nota-" + campo.id);
+            if (!n) return;
+            n.textContent = texto ? "✓ Completada con " + texto + ". Puedes cambiarla." : "";
+            n.classList.toggle("d-none", !texto);
+        };
+        var llenar = function (campo, valor, origen) {
+            if (!campo) return;
+            // Solo se llena si está vacío o si lo llenamos antes nosotros (no pisa lo que escribió el cliente).
+            if (campo.value.trim() !== "" && campo.dataset.auto !== "1") return;
+            campo.value = valor;
+            campo.dataset.auto = valor ? "1" : "";
+            nota(campo, valor ? origen : "");
+            if (valor) campo.classList.remove("is-invalid");
+        };
+        var sincronizar = function () {
+            var tipo = marcado("tipo");
+            var ref = referencia.value.trim();
+            if (tipo === "catering") {
+                llenar(dirEvento, ref, "tu dirección de referencia");
+            }
+            if (marcado("metodoEntrega") === "delivery") {
+                var evento = dirEvento ? dirEvento.value.trim() : "";
+                if (tipo === "catering" && evento) {
+                    llenar(dirEntrega, evento, "la dirección del evento");
+                } else {
+                    llenar(dirEntrega, ref, "tu dirección de referencia");
+                }
+            }
+        };
+        [dirEvento, dirEntrega].forEach(function (campo) {
+            if (!campo) return;
+            campo.addEventListener("input", function () {
+                campo.dataset.auto = "";   // el cliente la escribió: se respeta
+                nota(campo, "");
+                if (campo === dirEvento) sincronizar();   // la entrega de catering sigue al evento
+            });
+        });
+        referencia.addEventListener("input", sincronizar);
+        document.querySelectorAll('input[name="tipo"], input[name="metodoEntrega"]').forEach(function (r) {
+            r.addEventListener("change", sincronizar);
+        });
+        sincronizar();
+    }
+
+    // Imágenes: si una foto no carga se usa la de respaldo (data-respaldo). Reemplaza los onerror
+    // en línea, que la política de seguridad de contenido (CSP) ya no permite.
+    var usarRespaldo = function (img) {
+        var respaldo = img.getAttribute("data-respaldo");
+        if (respaldo && img.getAttribute("src") !== respaldo) {
+            img.removeAttribute("data-respaldo");
+            img.src = respaldo;
+        }
+    };
+    document.addEventListener("error", function (e) {
+        if (e.target && e.target.tagName === "IMG") usarRespaldo(e.target);
+    }, true);
+    document.querySelectorAll("img[data-respaldo]").forEach(function (img) {
+        if (img.complete && img.naturalWidth === 0) usarRespaldo(img);
+    });
+
+    // Carta: al elegir la presentación (x 25 / x 50 / x 100 u) se muestra su precio en la tarjeta.
+    document.querySelectorAll(".presentaciones input[type=radio]").forEach(function (radio) {
+        radio.addEventListener("change", function () {
+            var form = radio.form;
+            var valor = form.querySelector("[data-precio-valor]");
+            var etiqueta = form.querySelector("[data-precio-etiqueta]");
+            if (valor) valor.textContent = "S/ " + radio.getAttribute("data-precio");
+            if (etiqueta) etiqueta.textContent = "Precio " + radio.nextElementSibling.querySelector(".u").textContent;
+        });
+    });
+
+    // Selectores que envían su formulario al cambiar (filtros de reportes).
+    document.querySelectorAll("select[data-autoenviar]").forEach(function (sel) {
+        sel.addEventListener("change", function () { sel.form.submit(); });
+    });
+
     // Confirmación antes de acciones sensibles.
     document.querySelectorAll("form[data-confirmar]").forEach(function (form) {
         form.addEventListener("submit", function (e) {

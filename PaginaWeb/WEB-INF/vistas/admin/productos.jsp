@@ -38,19 +38,28 @@
         <c:otherwise>
             <div class="table-responsive">
                 <table class="table tabla-ld mb-0 align-middle">
-                    <thead><tr><th class="ps-4">Producto</th><th>Categoría</th><th class="text-end">Precio</th><th class="text-center">Stock</th><th>Estado</th><th class="text-end pe-4">Acciones</th></tr></thead>
+                    <thead><tr><th class="ps-4">Producto</th><th>Categoría</th><th class="text-end">Precios (carta)</th><th class="text-center">Stock (unid.)</th><th>Estado</th><th class="text-end pe-4">Acciones</th></tr></thead>
                     <tbody>
                     <c:forEach var="p" items="${productos}">
                         <tr class="${p.estado ? '' : 'estado-inactivo'}">
                             <td class="ps-4">
                                 <div class="d-flex align-items-center gap-3">
                                     <img class="miniatura-tabla" src="${p.fotoExterna ? '' : ctx.concat('/')}${p.fotoRuta}" alt=""
-                                         onerror="this.onerror=null;this.src='${ctx}/recursos/img/categorias/${p.categoria.idCategoria}.jpg'">
+                                         data-respaldo="${ctx}/${p.fotoCategoria}">
                                     <div><div class="fw-semibold"><c:out value="${p.nombre}"/></div><small class="text-muted">${p.idProducto}</small></div>
                                 </div>
                             </td>
                             <td><c:out value="${p.categoria.nombre}"/></td>
-                            <td class="text-end fw-semibold">S/ <fmt:formatNumber value="${p.precio}" minFractionDigits="2" maxFractionDigits="2"/></td>
+                            <td class="text-end small text-nowrap">
+                                <c:choose>
+                                    <c:when test="${p.conPresentaciones}">
+                                        <c:forEach var="pr" items="${p.presentaciones}">
+                                            <div><span class="text-muted">${pr.etiqueta}</span>&nbsp;<span class="fw-semibold">S/ <fmt:formatNumber value="${pr.precio}" minFractionDigits="2" maxFractionDigits="2"/></span></div>
+                                        </c:forEach>
+                                    </c:when>
+                                    <c:otherwise><span class="fw-semibold">S/ <fmt:formatNumber value="${p.precio}" minFractionDigits="2" maxFractionDigits="2"/></span> c/u</c:otherwise>
+                                </c:choose>
+                            </td>
                             <td class="text-center"><span class="badge rounded-pill ${p.stock == 0 ? 'nivel-agotado' : p.stockBajo ? 'nivel-bajo' : 'nivel-disponible'}">${p.stock}</span></td>
                             <td><span class="badge rounded-pill ${p.estado ? 'text-bg-success' : 'text-bg-secondary'}">${p.estado ? 'Activo' : 'Inactivo'}</span></td>
                             <td class="text-end pe-4 text-nowrap">

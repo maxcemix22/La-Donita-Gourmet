@@ -14,6 +14,16 @@ public abstract class ControladorBase extends HttpServlet {
 
     public static final String USUARIO_SESION = "usuarioSesion";
     public static final String CARRITO = "carrito";
+    /** Página interna a la que se vuelve después de iniciar sesión (enlace del repartidor a su pedido). */
+    public static final String DESTINO_LOGIN = "destinoLogin";
+
+    /**
+     * Solo se permite volver a rutas internas del panel: evita redirecciones abiertas a otros sitios
+     * (//sitio.com, \\sitio, saltos de línea, etc.).
+     */
+    public static boolean destinoSeguro(String ruta) {
+        return ruta != null && ruta.length() <= 200 && ruta.matches("/admin(/[\\w/-]*)?(\\?[\\w=&%.-]*)?");
+    }
     private static final String FLASH = "flash";
     private static final String FLASH_TIPO = "flashTipo";
 

@@ -27,7 +27,7 @@
         <c:if test="${codigo == 'R01'}">
             <div class="col-auto">
                 <label class="form-label" for="vista">Vista</label>
-                <select class="form-select" id="vista" name="vista" onchange="this.form.submit()">
+                <select class="form-select" id="vista" name="vista" data-autoenviar>
                     <option value="diario" ${vistaR01 == 'diario' ? 'selected' : ''}>Diaria</option>
                     <option value="mensual" ${vistaR01 == 'mensual' ? 'selected' : ''}>Mensual</option>
                 </select>
@@ -46,7 +46,7 @@
         <c:if test="${codigo == 'R06'}">
             <div class="col-auto">
                 <label class="form-label" for="eventos">Eventos</label>
-                <select class="form-select" id="eventos" name="eventos" onchange="this.form.submit()">
+                <select class="form-select" id="eventos" name="eventos" data-autoenviar>
                     <option value="proximas" ${todasEventos ? '' : 'selected'}>Próximos</option>
                     <option value="todas" ${todasEventos ? 'selected' : ''}>Todos</option>
                 </select>
@@ -82,7 +82,7 @@
                                         <c:when test="${tipo == 'estado'}"><span class="badge badge-estado text-bg-${v.color}">${v.etiqueta}</span></c:when>
                                         <c:when test="${tipo == 'nivel'}"><span class="badge rounded-pill nivel-${v}">${v}</span></c:when>
                                         <c:when test="${tipo == 'fecha'}">${v.dayOfMonth < 10 ? '0' : ''}${v.dayOfMonth}/${v.monthValue < 10 ? '0' : ''}${v.monthValue}/${v.year}</c:when>
-                                        <c:when test="${tipo == 'fechahora'}">${v.dayOfMonth < 10 ? '0' : ''}${v.dayOfMonth}/${v.monthValue < 10 ? '0' : ''}${v.monthValue}/${v.year} ${v.hour < 10 ? '0' : ''}${v.hour}:${v.minute < 10 ? '0' : ''}${v.minute}</c:when>
+                                        <%-- DEF-07: &nbsp; entre fecha y hora (el espacio solo entre dos expresiones se perdía) --%><c:when test="${tipo == 'fechahora'}">${v.dayOfMonth < 10 ? '0' : ''}${v.dayOfMonth}/${v.monthValue < 10 ? '0' : ''}${v.monthValue}/${v.year}&nbsp;${v.hour < 10 ? '0' : ''}${v.hour}:${v.minute < 10 ? '0' : ''}${v.minute}</c:when>
                                         <c:when test="${st.first and (fn:startsWith(v, 'PED'))}"><a href="${ctx}/admin/pedidos/detalle?id=${v}" class="text-decoration-none">${v}</a></c:when>
                                         <c:otherwise><c:out value="${v}"/></c:otherwise>
                                     </c:choose>

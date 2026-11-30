@@ -25,18 +25,19 @@ WHERE p.estado_pedido IN ('pendiente', 'en preparación')
 ORDER BY p.fecha_pedido;
 
 -- R03 Productos más solicitados — Administrador
+-- unidades_solicitadas = bocaditos (paquetes x unidades de la presentación)
 CREATE OR REPLACE VIEW v_r03_productos_mas_solicitados AS
-SELECT pr.id_producto, pr.nombre_producto, SUM(d.cantidad) AS unidades_solicitadas,
-       COUNT(DISTINCT d.id_pedido) AS pedidos, SUM(d.subtotal) AS monto
+SELECT pr.id_producto, pr.nombre_producto, SUM(d.cantidad * d.unidades_presentacion) AS unidades_solicitadas,
+       SUM(d.cantidad) AS paquetes, COUNT(DISTINCT d.id_pedido) AS pedidos, SUM(d.subtotal) AS monto
 FROM DetallePedido d JOIN Producto pr ON pr.id_producto = d.id_producto
 GROUP BY pr.id_producto, pr.nombre_producto
 ORDER BY unidades_solicitadas DESC;
 
--- R04 Inventario / stock — Administrador (umbral de stock bajo: 10 unidades)
+-- R04 Inventario / stock — Administrador (stock en bocaditos; umbral de stock bajo: 50 unidades)
 CREATE OR REPLACE VIEW v_r04_inventario AS
 SELECT id_producto, nombre_producto, stock_disponible,
        CASE WHEN stock_disponible = 0 THEN 'agotado'
-            WHEN stock_disponible <= 10 THEN 'bajo'
+            WHEN stock_disponible <= 50 THEN 'bajo'
             ELSE 'disponible' END AS nivel_stock
 FROM Producto WHERE estado = 1 ORDER BY stock_disponible;
 

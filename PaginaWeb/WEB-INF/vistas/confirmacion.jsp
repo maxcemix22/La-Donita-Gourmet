@@ -9,6 +9,14 @@
                 <div class="check-exito mb-3"><i class="bi bi-check-lg"></i></div>
                 <h2>¡Gracias, <c:out value="${pedido.cliente.nombres}"/>!</h2>
                 <p class="text-muted">Recibimos tu pedido. Te contactaremos al <strong><c:out value="${pedido.cliente.telefono}"/></strong> para confirmarlo.</p>
+                <c:if test="${avisoCorreo or avisoWhatsapp}">
+                    <p class="small mb-0" style="color: var(--ld-caramelo)"><i class="bi bi-envelope-check"></i>
+                        <c:choose>
+                            <c:when test="${avisoCorreo and avisoWhatsapp}">Te enviamos el resumen a tu correo y por WhatsApp. Te avisaremos cuando lo confirmemos.</c:when>
+                            <c:when test="${avisoCorreo}">Te enviamos el resumen a <c:out value="${pedido.cliente.correo}"/>. Te avisaremos por correo cuando lo confirmemos.</c:when>
+                            <c:otherwise>Te enviamos el resumen por WhatsApp. Te avisaremos cuando lo confirmemos.</c:otherwise>
+                        </c:choose></p>
+                </c:if>
                 <div class="my-4">
                     <div class="small text-muted text-uppercase">Código de pedido</div>
                     <div class="codigo-pedido">${pedido.idPedido}</div>
@@ -23,14 +31,14 @@
                             <span class="badge badge-estado text-bg-${pedido.estado.color}">${pedido.estado.etiqueta}</span></div>
                         <c:if test="${pedido.catering}">
                             <div class="col-12"><span class="text-muted">Evento:</span>
-                                <c:out value="${pedido.evento.tipoServicio}"/> · ${pedido.evento.cantidadPersonas} personas · ${pedido.evento.fechaEventoTexto}</div>
+                                <c:out value="${pedido.evento.tipoServicio}"/> · ${pedido.evento.personasTexto} · ${pedido.evento.fechaEventoTexto}</div>
                         </c:if>
                     </div>
                     <table class="table table-sm">
                         <tbody>
                         <c:forEach var="d" items="${pedido.detalles}">
                             <tr>
-                                <td>${d.cantidad} × <c:out value="${d.producto.nombre}"/></td>
+                                <td>${d.cantidad} × <c:out value="${d.producto.nombre}"/><c:if test="${d.porPresentacion}"> <span class="pastilla-presentacion">${d.presentacionTexto}</span></c:if></td>
                                 <td class="text-end">S/ <fmt:formatNumber value="${d.subtotal}" minFractionDigits="2" maxFractionDigits="2"/></td>
                             </tr>
                         </c:forEach>

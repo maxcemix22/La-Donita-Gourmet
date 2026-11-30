@@ -66,11 +66,19 @@ public final class Conexion {
             return;
         }
         boolean existe;
+        boolean actualizada;
         try (ResultSet rs = cn.getMetaData().getTables(null, null, "categoria", null)) {
             existe = rs.next();
         }
-        if (!existe) {
+        // La versión 1.1 (carta Nov–Dic 2026) agregó PresentacionProducto: una base demo anterior se recrea.
+        try (ResultSet rs = cn.getMetaData().getTables(null, null, "presentacionproducto", null)) {
+            actualizada = rs.next();
+        }
+        if (!existe || !actualizada) {
             try (Statement st = cn.createStatement()) {
+                if (existe) {
+                    st.execute("DROP ALL OBJECTS");
+                }
                 st.execute("RUNSCRIPT FROM 'classpath:demo/ladonita-demo.sql' CHARSET 'UTF-8'");
             }
         }

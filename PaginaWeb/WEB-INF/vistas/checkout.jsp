@@ -48,7 +48,8 @@
                     <div class="col-12">
                         <label class="form-label" for="direccion">Dirección de referencia</label>
                         <input class="form-control" id="direccion" name="direccion" maxlength="200" placeholder="Distrito, calle, referencia"
-                               value="<c:out value='${param.direccion}'/>">
+                               autocomplete="street-address" aria-describedby="ayudaDireccion" value="<c:out value='${param.direccion}'/>">
+                        <div class="form-text" id="ayudaDireccion">La usaremos para completar la dirección de entrega o del evento.</div>
                     </div>
                 </div>
             </div>
@@ -60,7 +61,7 @@
                     <div class="col-sm-6 opcion-tarjeta">
                         <input class="form-check-input" type="radio" name="tipo" id="tipoNormal" value="normal" ${esCatering ? '' : 'checked'}>
                         <label for="tipoNormal"><i class="bi bi-bag-heart"></i><div class="fw-semibold mt-1">Pedido normal</div>
-                            <small class="text-muted">Empanadas, boxes y antojos del día.</small></label>
+                            <small class="text-muted">Bocaditos para tu reunión o antojo.</small></label>
                     </div>
                     <div class="col-sm-6 opcion-tarjeta">
                         <input class="form-check-input" type="radio" name="tipo" id="tipoCatering" value="catering" ${esCatering ? 'checked' : ''}>
@@ -107,6 +108,7 @@
                             <input class="form-control" id="direccionEvento" name="direccionEvento" maxlength="200" data-requerido
                                    value="<c:out value='${param.direccionEvento}'/>">
                             <div class="invalid-feedback">Indica la dirección del evento.</div>
+                            <div class="nota-autollenado d-none" id="nota-direccionEvento" aria-live="polite"></div>
                         </div>
                         <div class="col-12">
                             <label class="form-label" for="observacionesEvento">Detalles del evento</label>
@@ -136,7 +138,9 @@
                     <label class="form-label" for="direccionEntrega">Dirección de entrega *</label>
                     <input class="form-control" id="direccionEntrega" name="direccionEntrega" maxlength="200" data-requerido
                            placeholder="Av. Los Olivos 123, Lima" value="<c:out value='${param.direccionEntrega}'/>">
-                    <div class="form-text">En pedidos de catering puedes dejarla vacía y usaremos la dirección del evento.</div>
+                    <div class="invalid-feedback">Indica la dirección de entrega.</div>
+                    <div class="nota-autollenado d-none" id="nota-direccionEntrega" aria-live="polite"></div>
+                    <div class="form-text">Se completa sola con tu dirección de referencia (o la del evento, si es catering). Puedes cambiarla.</div>
                 </div>
                 <label class="form-label" for="observaciones">Observaciones</label>
                 <textarea class="form-control" id="observaciones" name="observaciones" rows="2" maxlength="300"
@@ -149,7 +153,7 @@
                 <h5 class="panel-titulo mb-3">Tu pedido</h5>
                 <c:forEach var="item" items="${carrito.items}">
                     <div class="d-flex justify-content-between small mb-2">
-                        <span>${item.cantidad} × <c:out value="${item.producto.nombre}"/></span>
+                        <span>${item.cantidad} × <c:out value="${item.producto.nombre}"/><c:if test="${item.porPresentacion}"> <span class="pastilla-presentacion">${item.presentacionTexto}</span></c:if></span>
                         <span>S/ <fmt:formatNumber value="${item.subtotal}" minFractionDigits="2" maxFractionDigits="2"/></span>
                     </div>
                 </c:forEach>

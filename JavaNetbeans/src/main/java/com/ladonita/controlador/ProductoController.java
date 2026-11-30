@@ -4,6 +4,7 @@ import com.ladonita.modelo.dao.ProductoDAO;
 import com.ladonita.modelo.dao.impl.CategoriaDAOImpl;
 import com.ladonita.modelo.dao.impl.ProductoDAOImpl;
 import com.ladonita.modelo.entidades.Categoria;
+import com.ladonita.modelo.entidades.Presentacion;
 import com.ladonita.modelo.entidades.Producto;
 import com.ladonita.modelo.entidades.Rol;
 import com.ladonita.util.Bitacora;
@@ -18,6 +19,7 @@ import jakarta.servlet.http.Part;
 import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.io.IOUtils;
@@ -34,6 +36,8 @@ import java.util.List;
 public class ProductoController extends ControladorBase {
 
     private static final Logger LOG = LoggerFactory.getLogger(ProductoController.class);
+    /** Presentaciones de la carta de bocaditos (unidades por paquete). */
+    private static final int[] PRESENTACIONES = {25, 50, 100};
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -119,14 +123,33 @@ public class ProductoController extends ControladorBase {
         if (!Validador.id(idCategoria) || bd(cn -> new CategoriaDAOImpl(cn).buscarPorId(idCategoria)) == null) {
             errores.add("Elige una categoría válida.");
         }
-        try {
-            BigDecimal precio = new BigDecimal(req.getParameter("precio").trim().replace(',', '.'));
-            if (precio.signum() < 0 || precio.compareTo(new BigDecimal("999999.99")) > 0 || precio.scale() > 2) {
-                throw new NumberFormatException();
+        // Presentaciones de la carta (x 25, x 50, x 100 u): opcionales; vacías = venta por unidad.
+        List<Presentacion> presentaciones = new ArrayList<>();
+        for (int unidades : PRESENTACIONES) {
+            String valor = req.getParameter("precio" + unidades);
+            if (Validador.vacio(valor)) {
+                continue;
             }
-            p.setPrecio(precio);
-        } catch (RuntimeException e) {
-            errores.add("El precio debe ser un número positivo con máximo 2 decimales.");
+            BigDecimal precioPres = leerPrecio(valor);
+            if (precioPres == null || precioPres.signum() == 0) {
+                errores.add("El precio de la presentación x " + unidades + " u debe ser un número mayor a 0 con máximo 2 decimales.");
+            } else {
+                presentaciones.add(new Presentacion(unidades, precioPres));
+            }
+        }
+        p.setPresentaciones(presentaciones);
+        String precioTexto = req.getParameter("precio");
+        if (Validador.vacio(precioTexto) && !presentaciones.isEmpty()) {
+            // Precio de referencia por unidad = precio de la presentación más pequeña / sus unidades.
+            Presentacion base = p.getPresentacionBase();
+            p.setPrecio(base.getPrecio().divide(BigDecimal.valueOf(base.getUnidades()), 2, RoundingMode.HALF_UP));
+        } else {
+            BigDecimal precio = leerPrecio(precioTexto);
+            if (precio == null) {
+                errores.add("El precio debe ser un número positivo con máximo 2 decimales.");
+            } else {
+                p.setPrecio(precio);
+            }
         }
         int stock = Validador.entero(req.getParameter("stock"), -1);
         if (stock < 0 || stock > 1_000_000) {
@@ -169,6 +192,7 @@ public class ProductoController extends ControladorBase {
                 p.setFotoUrl(guardarFoto(foto, p.getIdProducto(), ext));
             }
             dao.actualizar(p);
+            dao.guardarPresentaciones(p.getIdProducto(), p.getPresentaciones());
             return null;
         });
         if (fotoOriginal != null && !fotoOriginal.equals(p.getFotoUrl())) {
@@ -190,6 +214,19 @@ public class ProductoController extends ControladorBase {
                     : "El producto " + id + " tiene pedidos registrados: se desactivó para conservar el historial.");
         }
         redirigir(req, resp, "/admin/productos");
+    }
+
+    /** Número positivo con máximo 2 decimales (acepta coma o punto), o null si no es válido. */
+    private static BigDecimal leerPrecio(String texto) {
+        try {
+            BigDecimal v = new BigDecimal(texto.trim().replace(',', '.'));
+            if (v.signum() < 0 || v.compareTo(new BigDecimal("999999.99")) > 0 || v.scale() > 2) {
+                return null;
+            }
+            return v;
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     private Producto nuevoProducto() {

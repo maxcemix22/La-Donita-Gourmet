@@ -82,10 +82,12 @@ public class ReporteDAOImpl implements ReporteDAO {
 
     @Override
     public TablaReporte r03ProductosMasSolicitados(LocalDate desde, LocalDate hasta) {
-        TablaReporte t = new TablaReporte("R03", "Productos más solicitados", "Unidades vendidas por producto en el rango elegido.")
+        TablaReporte t = new TablaReporte("R03", "Productos más solicitados",
+                "Bocaditos vendidos por producto en el rango elegido (paquetes x 25, x 50 y x 100 convertidos a unidades).")
                 .columna("Código", "texto").columna("Producto", "texto").columna("Categoría", "texto")
-                .columna("Unidades", "entero").columna("Pedidos", "cantidad").columna("Monto (S/)", "moneda");
-        String sql = "SELECT pr.id_producto, pr.nombre_producto, c.nombre_categoria, SUM(d.cantidad) AS unidades, "
+                .columna("Unidades", "entero").columna("Paquetes", "entero").columna("Pedidos", "cantidad").columna("Monto (S/)", "moneda");
+        String sql = "SELECT pr.id_producto, pr.nombre_producto, c.nombre_categoria, "
+                + "SUM(d.cantidad * d.unidades_presentacion) AS unidades, SUM(d.cantidad), "
                 + "COUNT(DISTINCT d.id_pedido), SUM(d.subtotal) "
                 + "FROM DetallePedido d JOIN Pedido p ON p.id_pedido = d.id_pedido "
                 + "JOIN Producto pr ON pr.id_producto = d.id_producto JOIN Categoria c ON c.id_categoria = pr.id_categoria "
@@ -98,8 +100,8 @@ public class ReporteDAOImpl implements ReporteDAO {
     public TablaReporte r04Inventario() {
         TablaReporte t = new TablaReporte("R04", "Inventario y stock",
                 "Productos activos ordenados de menor a mayor stock. Stock bajo: " + Producto.STOCK_MINIMO + " unidades o menos.")
-                .columna("Código", "texto").columna("Producto", "texto").columna("Categoría", "texto").columna("Precio (S/)", "moneda")
-                .columna("Stock", "entero").columna("Nivel", "nivel").columna("Valor en stock (S/)", "moneda");
+                .columna("Código", "texto").columna("Producto", "texto").columna("Categoría", "texto").columna("Precio unidad (S/)", "moneda")
+                .columna("Stock (unid.)", "entero").columna("Nivel", "nivel").columna("Valor en stock (S/)", "moneda");
         String sql = "SELECT p.id_producto, p.nombre_producto, c.nombre_categoria, p.precio, p.stock_disponible, "
                 + "CASE WHEN p.stock_disponible = 0 THEN 'agotado' WHEN p.stock_disponible <= " + Producto.STOCK_MINIMO
                 + " THEN 'bajo' ELSE 'disponible' END, p.precio * p.stock_disponible "
