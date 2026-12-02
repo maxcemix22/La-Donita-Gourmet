@@ -57,7 +57,7 @@ public final class Config {
      * Nunca se toma de la cabecera Host de la petición para evitar enlaces manipulados.
      */
     public static String appUrl() {
-        String url = get("app.url", "http://localhost:8080/ladonita");
+        String url = get("app.url", "https://la-donita-gourmet.onrender.com");
         return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
     }
 
